@@ -159,7 +159,7 @@ export class LegsSprite {
 		source.scaleMode =
 			"linear";
 		this.#left.sprite.texture =
-			new PIXI.Texture(
+			Assets.sharedTexture(
 				{
 					source,
 					frame:
@@ -172,7 +172,7 @@ export class LegsSprite {
 				},
 			);
 		this.#right.sprite.texture =
-			new PIXI.Texture(
+			Assets.sharedTexture(
 				{
 					source,
 					frame:

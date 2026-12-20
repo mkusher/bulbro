@@ -85,6 +85,10 @@ export class AutoCenterOnPlayerCamera
 		);
 	}
 
+	destroy(): void {
+		this.#camera.destroy();
+	}
+
 	detach(): void {
 		this.#camera.detach();
 	}

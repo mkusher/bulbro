@@ -86,7 +86,7 @@ export class ConsumableSprite extends GameSprite {
 				"objects",
 			);
 		const texture =
-			new PIXI.Texture(
+			Assets.sharedTexture(
 				{
 					source,
 					frame:

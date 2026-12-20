@@ -27,7 +27,7 @@ export class Scene extends BaseScene<Camera> {
 	 * Initialize playing field immediately in constructor for production scenes.
 	 */
 	protected async initializePlayingField(): Promise<void> {
-		this.playingFieldTile.init(
+		await this.playingFieldTile.init(
 			this
 				.camera
 				.stage,

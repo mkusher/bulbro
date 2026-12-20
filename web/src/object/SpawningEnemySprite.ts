@@ -94,7 +94,7 @@ export class SpawningEnemySprite extends GameSprite {
 				"objects",
 			);
 		this.#sprite.texture =
-			new PIXI.Texture(
+			Assets.sharedTexture(
 				{
 					source:
 						texture,

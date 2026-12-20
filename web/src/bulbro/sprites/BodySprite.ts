@@ -24,7 +24,7 @@ export class BodySprite {
 				"bulbroHeroes",
 			);
 		const bodyTexture =
-			new PIXI.Texture(
+			Assets.sharedTexture(
 				{
 					source:
 						fullTexture,

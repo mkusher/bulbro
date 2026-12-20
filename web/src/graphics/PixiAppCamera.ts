@@ -84,6 +84,24 @@ export class PixiAppCamera
 		);
 	}
 
+	destroy(): void {
+		if (
+			!this
+				.#isInitialized
+		)
+			return;
+		this.#isInitialized = false;
+		// Release this renderer and its scene, keeping shared atlas textures alive.
+		this.#app.destroy(
+			{
+				removeView: true,
+			},
+			{
+				children: true,
+			},
+		);
+	}
+
 	zoom(
 		scale: number,
 	) {

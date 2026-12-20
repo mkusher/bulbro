@@ -116,7 +116,7 @@ export class ObjectsSprite {
 			this
 				.#objectConfiguration;
 		const objectTexture =
-			new PIXI.Texture(
+			Assets.sharedTexture(
 				{
 					source:
 						fullTexture,

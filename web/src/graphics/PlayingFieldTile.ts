@@ -66,8 +66,10 @@ function createNoiseTexture(): PIXI.Texture {
 		0,
 		0,
 	);
+	// Each wave generates its own canvas. Keep it out of Pixi's global cache.
 	return PIXI.Texture.from(
 		canvas,
+		true,
 	);
 }
 

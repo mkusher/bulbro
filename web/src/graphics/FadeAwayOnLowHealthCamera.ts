@@ -62,7 +62,7 @@ export class FadeAwayOnLowHealthCamera
 				"lightmap",
 			);
 		const texture =
-			new PIXI.Texture(
+			Assets.sharedTexture(
 				{
 					source,
 				},
@@ -82,6 +82,10 @@ export class FadeAwayOnLowHealthCamera
 			this
 				.#overlay,
 		);
+	}
+
+	destroy(): void {
+		this.#camera.destroy();
 	}
 
 	detach(): void {

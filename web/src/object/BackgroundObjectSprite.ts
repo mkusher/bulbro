@@ -76,7 +76,7 @@ export class BackgroundObjectSprite {
 				"objects",
 			);
 		const texture =
-			new PIXI.Texture(
+			Assets.sharedTexture(
 				{
 					source,
 					frame:
