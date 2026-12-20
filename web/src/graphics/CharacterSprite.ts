@@ -15,12 +15,24 @@ export type Sprite<
 	| PIXI.Texture<R>
 	| PIXI.Container;
 
+export const movingAnimationDelay = 100;
+
 export type Animations<
 	R extends
 		Sprite<PIXI.TextureSource>,
 > =
 	{
-		walking: AnimatedSprite<R>;
+		walking: {
+			getSprite(
+				delta: DeltaTime,
+				character:
+					| BulbroState
+					| EnemyState,
+				now: NowTime,
+			):
+				| R
+				| Promise<R>;
+		};
 		hurt: AnimatedSprite<R>;
 		hurtALot?: AnimatedSprite<R>;
 		idle?: AnimatedSprite<R>;
@@ -50,7 +62,6 @@ export class CharacterSprites<
 		delta: DeltaTime,
 		now: NowTime,
 	) {
-		const movingAnimationDelay = 100;
 		if (
 			character.killedAt &&
 			this
@@ -92,6 +103,8 @@ export class CharacterSprites<
 		) {
 			return this.#animations.walking.getSprite(
 				delta,
+				character,
+				now,
 			);
 		} else if (
 			this
@@ -105,6 +118,8 @@ export class CharacterSprites<
 
 		return this.#animations.walking.getSprite(
 			delta,
+			character,
+			now,
 		);
 	}
 }

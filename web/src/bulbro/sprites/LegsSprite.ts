@@ -1,229 +1,231 @@
 import * as PIXI from "pixi.js";
 import { Assets } from "@/Assets";
-import type {
-	Position,
-	Size,
-} from "@/geometry";
+import type { Size } from "@/geometry";
+import type { WalkPose } from "./WalkCycle";
 
-export type LegState =
-	| "normal"
-	| "wide-l"
-	| "wide-r"
-	| "normal-r";
+function createContacts(
+	parent: PIXI.Container,
+) {
+	const shadow =
+		new PIXI.Graphics()
+			.ellipse(
+				0,
+				0,
+				20,
+				6,
+			)
+			.fill(
+				0x000000,
+			);
+	const dust =
+		new PIXI.Graphics()
+			.circle(
+				-21,
+				-3,
+				4,
+			)
+			.circle(
+				23,
+				-5,
+				3,
+			)
+			.fill(
+				0xfde5b5,
+			);
+	parent.addChild(
+		shadow,
+		dust,
+	);
+	return {
+		shadow,
+		dust,
+	};
+}
 
-export class LegsSprite {
-	#rightLegPosition =
-		{
-			x: 71,
-			y: 221,
-		} as const;
-	#rightLegSize =
-		{
-			width: 35,
-			height: 37,
-		} as const;
-	#leftLegPosition =
-		{
-			x: 136,
-			y: 221,
-		} as const;
-	#leftLegSize =
-		{
-			width: 37,
-			height: 35,
-		} as const;
-	#gfx =
-		new PIXI.Container();
-	#leftLeg =
+class Foot {
+	readonly sprite =
 		new PIXI.Sprite();
-	#rightLeg =
-		new PIXI.Sprite();
-	async init() {
-		const fullTexture =
-			await Assets.get(
-				"bulbroHeroes",
-			);
-		const leftLeg =
-			this.#createLeg(
-				fullTexture,
-				this
-					.#leftLegPosition,
-				this
-					.#leftLegSize,
-			);
-		const rightLeg =
-			this.#createLeg(
-				fullTexture,
-				this
-					.#rightLegPosition,
-				this
-					.#rightLegSize,
-			);
-		this.#leftLeg.texture =
-			leftLeg;
-		this.#rightLeg.texture =
-			rightLeg;
-		this.#gfx.addChild(
+	#baseX = 0;
+	#ground = 0;
+	#contacts?: ReturnType<
+		typeof createContacts
+	>;
+
+	appendTo(
+		parent: PIXI.Container,
+		x: number,
+		y: number,
+	) {
+		const sprite =
 			this
-				.#leftLeg,
+				.sprite;
+		// Scale and rotate around the sole, preserving the original idle artwork.
+		sprite.anchor.set(
+			0.5,
+			1,
 		);
-		this.#gfx.addChild(
+		this.#baseX =
+			x +
+			sprite.width /
+				2;
+		this.#ground =
+			y +
+			sprite.height;
+		sprite.position.set(
 			this
-				.#rightLeg,
+				.#baseX,
+			this
+				.#ground,
+		);
+		parent.addChild(
+			sprite,
 		);
 	}
 
-	#createLeg =
-		(
-			source: PIXI.TextureSource,
-			position: Position,
-			size: Size,
-		) => {
-			const texture =
-				new PIXI.Texture(
-					{
-						source,
-						frame:
-							new PIXI.Rectangle(
-								position.x,
-								position.y,
-								size.width,
-								size.height,
-							),
-					},
-				);
-			texture.source.scaleMode =
-				"linear";
-			return texture;
-		};
+	addContacts(
+		parent: PIXI.Container,
+	) {
+		this.#contacts =
+			createContacts(
+				parent,
+			);
+	}
+
+	update(
+		pose: WalkPose["left"],
+	) {
+		const x =
+			this
+				.#baseX +
+			pose.x;
+		const ground =
+			this
+				.#ground +
+			pose.depth;
+		this.sprite.position.set(
+			x,
+			ground -
+				pose.lift,
+		);
+		this.sprite.rotation =
+			pose.rotation;
+		this.sprite.scale.set(
+			pose.scaleX,
+			pose.scaleY,
+		);
+		if (
+			this
+				.#contacts
+		) {
+			const {
+				shadow,
+				dust,
+			} =
+				this
+					.#contacts;
+			shadow.position.set(
+				x,
+				ground,
+			);
+			shadow.alpha =
+				0.3 *
+				(1 -
+					pose.lift /
+						24);
+			dust.position.set(
+				x,
+				ground -
+					4 *
+						pose.impact,
+			);
+			dust.alpha =
+				pose.impact *
+				0.65;
+		}
+	}
+}
+
+export class LegsSprite {
+	#left =
+		new Foot();
+	#right =
+		new Foot();
+
+	async init() {
+		const source =
+			await Assets.get(
+				"bulbroHeroes",
+			);
+		source.scaleMode =
+			"linear";
+		this.#left.sprite.texture =
+			new PIXI.Texture(
+				{
+					source,
+					frame:
+						new PIXI.Rectangle(
+							136,
+							221,
+							37,
+							35,
+						),
+				},
+			);
+		this.#right.sprite.texture =
+			new PIXI.Texture(
+				{
+					source,
+					frame:
+						new PIXI.Rectangle(
+							71,
+							221,
+							35,
+							37,
+						),
+				},
+			);
+	}
 
 	appendTo(
 		container: PIXI.Container,
 		bodySize: Size,
-		legState: LegState = "normal",
-		stride?: number,
 	) {
-		container.addChild(
-			this
-				.#gfx,
-		);
-		this.#gfx.position.y =
+		const y =
 			bodySize.height *
 			0.9;
-
-		// Base positions (for normal/idle state)
-		const leftBaseX =
+		this.#left.appendTo(
+			container,
 			bodySize.width *
-			0.6;
-		const rightBaseX =
+				0.6,
+			y,
+		);
+		this.#right.appendTo(
+			container,
 			bodySize.width *
-			0.05;
+				0.05,
+			y,
+		);
+	}
 
-		if (
-			stride !==
-			undefined
-		) {
-			const backLayer =
-				new PIXI.Container();
-			backLayer.y =
-				this.#gfx.y;
-			container.addChildAt(
-				backLayer,
-				0,
-			);
-			const poseLeg =
-				(
-					leg: PIXI.Sprite,
-					baseX: number,
-					forward: number,
-				) => {
-					const retreat =
-						Math.max(
-							0,
-							-forward,
-						);
-					leg.position.set(
-						baseX +
-							forward *
-								15,
-						-retreat *
-							20,
-					);
-					leg.scale.set(
-						1 +
-							forward *
-								0.15,
-					);
-					if (
-						forward <
-						0
-					)
-						backLayer.addChild(
-							leg,
-						);
-				};
-			poseLeg(
-				this
-					.#leftLeg,
-				leftBaseX,
-				stride,
-			);
-			poseLeg(
-				this
-					.#rightLeg,
-				rightBaseX,
-				-stride,
-			);
-			return;
-		}
+	addContacts(
+		parent: PIXI.Container,
+	) {
+		this.#left.addContacts(
+			parent,
+		);
+		this.#right.addContacts(
+			parent,
+		);
+	}
 
-		switch (
-			legState
-		) {
-			case "wide-l":
-				// Left leg forward, right leg back
-				this.#leftLeg.position.x =
-					leftBaseX +
-					15;
-				this.#leftLeg.position.y =
-					-5;
-				this.#rightLeg.position.x =
-					rightBaseX -
-					10;
-				this.#rightLeg.position.y = 3;
-				break;
-			case "wide-r":
-				// Right leg forward, left leg back
-				this.#leftLeg.position.x =
-					leftBaseX -
-					10;
-				this.#leftLeg.position.y = 3;
-				this.#rightLeg.position.x =
-					rightBaseX +
-					15;
-				this.#rightLeg.position.y =
-					-5;
-				break;
-			case "normal-r":
-				// Transitional state - slightly offset
-				this.#leftLeg.position.x =
-					leftBaseX +
-					5;
-				this.#leftLeg.position.y = 0;
-				this.#rightLeg.position.x =
-					rightBaseX +
-					5;
-				this.#rightLeg.position.y = 0;
-				break;
-			default:
-				// Default idle position
-				this.#leftLeg.position.x =
-					leftBaseX;
-				this.#leftLeg.position.y = 0;
-				this.#rightLeg.position.x =
-					rightBaseX;
-				this.#rightLeg.position.y = 0;
-				break;
-		}
+	update(
+		pose: WalkPose,
+	) {
+		this.#left.update(
+			pose.left,
+		);
+		this.#right.update(
+			pose.right,
+		);
 	}
 }
