@@ -142,7 +142,7 @@ describe("rage warning", () => {
 		expect(
 			transitions,
 		).toHaveLength(
-			5,
+			7,
 		);
 		const intervals =
 			transitions.map(
@@ -180,7 +180,7 @@ describe("rage warning", () => {
 		}
 	});
 
-	it("keeps the overlay on during the run and clears it when rage ends", () => {
+	it("shows the normal look once the attack starts", () => {
 		const sprites =
 			createSprites();
 		const raging =
@@ -206,10 +206,9 @@ describe("rage warning", () => {
 				),
 			).toMatchObject(
 				{
-					kind: "raging",
 					effect:
-						"rage",
-					showRageOverlay: true,
+						"none",
+					showRageOverlay: false,
 				},
 			);
 		}
