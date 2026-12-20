@@ -157,7 +157,7 @@ export class FaceSprite {
 				"bulbroHeroes",
 			);
 		const face =
-			new PIXI.Texture(
+			Assets.sharedTexture(
 				{
 					source:
 						fullTexture,

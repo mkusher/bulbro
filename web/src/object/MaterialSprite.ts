@@ -52,7 +52,7 @@ export async function loadMaterialTexture() {
 		await Assets.get(
 			"objects",
 		);
-	return new PIXI.Texture(
+	return Assets.sharedTexture(
 		{
 			source,
 			frame:

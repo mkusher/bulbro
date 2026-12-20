@@ -17,6 +17,8 @@ export interface Camera {
 	): Promise<void>;
 	/** Removes automatic rendering from the ticker when this wave ends. */
 	detach(): void;
+	/** Releases the renderer once the last frame is no longer visible. */
+	destroy(): void;
 	zoom(
 		scale: number,
 	): void;

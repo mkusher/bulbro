@@ -410,7 +410,7 @@ export class WeaponSprite {
 			this
 				.#weaponConfiguration;
 		const weaponTexture =
-			new PIXI.Texture(
+			Assets.sharedTexture(
 				{
 					source:
 						fullTexture,

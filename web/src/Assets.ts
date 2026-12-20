@@ -78,8 +78,67 @@ type LoadOptions =
 			| "linear";
 	};
 
+// Pixi subscribes each Texture to its source's resize event. Share the
+// fixed atlas frames so a long-lived source doesn't retain one per sprite.
+const texturesBySource =
+	new WeakMap<
+		PIXI.TextureSource,
+		Map<
+			string,
+			PIXI.Texture
+		>
+	>();
+
 export const Assets =
 	{
+		sharedTexture({
+			source,
+			frame,
+		}: {
+			source: PIXI.TextureSource;
+			frame?: PIXI.Rectangle;
+		}): PIXI.Texture {
+			let frames =
+				texturesBySource.get(
+					source,
+				);
+			if (
+				!frames
+			) {
+				frames =
+					new Map();
+				texturesBySource.set(
+					source,
+					frames,
+				);
+			}
+			const key =
+				frame
+					? `${frame.x},${frame.y},${frame.width},${frame.height}`
+					: "full";
+			let texture =
+				frames.get(
+					key,
+				);
+			if (
+				!texture ||
+				texture.destroyed
+			) {
+				texture =
+					new PIXI.Texture(
+						{
+							source,
+							frame,
+						},
+					);
+				frames.set(
+					key,
+					texture,
+				);
+			}
+			return texture;
+		},
+
 		async preloadAll(): Promise<void> {
 			const assets =
 				Object.values(

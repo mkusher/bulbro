@@ -30,6 +30,7 @@ export interface WaveProcess {
 		| "fail"
 	>;
 	now(): NowTime;
+	releaseRenderer(): void;
 	stop(
 		type:
 			| "win"

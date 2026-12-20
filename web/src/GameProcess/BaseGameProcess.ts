@@ -199,6 +199,8 @@ export class BaseGameProcess
 	#startWaveProcess() {
 		const initialState =
 			waveState.value;
+		// A replacement wave can start without going through the summary.
+		this.#waveProcess?.releaseRenderer();
 		this.#waveProcess =
 			this.#createWaveProcess();
 		const waveInitPromise =

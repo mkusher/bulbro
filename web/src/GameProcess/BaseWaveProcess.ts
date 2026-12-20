@@ -41,6 +41,7 @@ export class BaseWaveProcess
 	#logger: Logger;
 	#scene: StageWithUi;
 	#tickIndex = 0;
+	#stopped = false;
 	#resolvers =
 		Promise.withResolvers<
 			| "win"
@@ -141,12 +142,17 @@ export class BaseWaveProcess
 	}
 
 	async init() {
-		await this.#camera.init(
-			canvasSize.value,
-		);
-		await this.#scene.init(
-			waveState.value,
-		);
+		try {
+			await this.#camera.init(
+				canvasSize.value,
+			);
+			await this.#scene.init(
+				waveState.value,
+			);
+		} catch (error) {
+			this.releaseRenderer();
+			throw error;
+		}
 		this.#gameCanvasSignal.value =
 			this.#camera.canvas;
 		return this;
@@ -171,6 +177,14 @@ export class BaseWaveProcess
 					c.start(),
 			),
 		);
+		// The wave may have ended while the controls were starting.
+		if (
+			this
+				.#stopped
+		)
+			return this
+				.#resolvers
+				.promise;
 		this.#ticker.add(
 			this
 				.tick,
@@ -186,21 +200,52 @@ export class BaseWaveProcess
 		return this.#durationTracker.length();
 	}
 
+	releaseRenderer() {
+		this.#ticker?.remove(
+			this
+				.tick,
+		);
+		if (
+			this.#gameCanvasSignal.peek() ===
+			this
+				.#camera
+				.canvas
+		) {
+			this.#gameCanvasSignal.value =
+				undefined;
+		}
+		this.#camera.destroy();
+	}
+
 	async stop(
 		type:
 			| "win"
 			| "fail",
 	) {
+		if (
+			this
+				.#stopped
+		)
+			return this
+				.#resolvers
+				.promise;
+		this.#stopped = true;
 		// Reduce BGM volume for menus (BGM continues playing)
 		setQuietBgmVolume();
 
-		this.#ticker.stop();
-		this.#ticker.remove(
+		this.#ticker?.stop();
+		this.#ticker?.remove(
 			this
 				.tick,
 		);
 
 		this.#camera.detach();
+		// A win keeps the final frame behind the summary until it is dismissed.
+		if (
+			type ===
+			"fail"
+		)
+			this.releaseRenderer();
 
 		this.#resolvers.resolve(
 			type,

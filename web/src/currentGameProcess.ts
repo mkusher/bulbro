@@ -179,6 +179,7 @@ export async function resumeLocalGame() {
 
 export function dismissWaveSummary() {
 	waveSummaryDismissed.value = true;
+	currentGameProcess.value.waveProcess?.releaseRenderer();
 }
 
 export function markAsLoading() {
