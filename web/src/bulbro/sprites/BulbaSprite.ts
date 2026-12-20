@@ -4,7 +4,7 @@ import type {
 	Direction,
 	Position,
 } from "@/geometry";
-import { AnimatedSprite } from "@/graphics/AnimatedSprite";
+import type { AnimatedSprite } from "@/graphics/AnimatedSprite";
 import { CharacterSprites } from "@/graphics/CharacterSprite";
 import { DebugSprite } from "@/graphics/DebugSprite";
 import { GameSprite } from "@/graphics/GameSprite";
@@ -30,6 +30,10 @@ import {
 	LegsSprite,
 } from "./LegsSprite.ts";
 import { OverheadHealthBar } from "./OverheadHealthBar.ts";
+import {
+	WalkingAnimation,
+	type WalkingPose,
+} from "./WalkingAnimation";
 
 export {
 	type FaceType,
@@ -63,7 +67,7 @@ export class BulbaSprite extends GameSprite {
 	 */
 	#weaponsLayer =
 		new PIXI.Container();
-	#movement?: AnimatedSprite<PIXI.Container>;
+	#movement?: WalkingAnimation<PIXI.Container>;
 	#idle?: AnimatedSprite<PIXI.Container>;
 	#whenHit?: AnimatedSprite<PIXI.Container>;
 	#whenDangerouslyHit?: AnimatedSprite<PIXI.Container>;
@@ -140,10 +144,7 @@ export class BulbaSprite extends GameSprite {
 				0.1,
 			);
 		this.#movement =
-			this.#createWalkingAnimation(
-				200,
-				0.2,
-			);
+			this.#createWalkingAnimation();
 		this.#whenHit =
 			this.#createSwingingAnimation(
 				50,
@@ -280,6 +281,9 @@ export class BulbaSprite extends GameSprite {
 			player,
 		);
 
+		this.#movement?.update(
+			player.position,
+		);
 		this.#characterSprites
 			?.getSprite(
 				player,
@@ -388,13 +392,8 @@ export class BulbaSprite extends GameSprite {
 	) {
 		const swinging =
 			new SwingingAnimation(
-				(
-					frame,
-				) =>
-					this.#buildCharacter(
-						frame,
-						"normal",
-					),
+				() =>
+					this.#buildCharacter(),
 				frameSpeed,
 				amplitude,
 				{
@@ -406,42 +405,17 @@ export class BulbaSprite extends GameSprite {
 		return swinging.createAnimatedSprite();
 	}
 
-	#createWalkingAnimation(
-		frameSpeed: number,
-		amplitude: number,
-	) {
-		// Two six-second strides, with a body dip on every foot plant.
-		const cycleLength = 60;
-		return new AnimatedSprite<PIXI.Container>(
-			cycleLength,
+	#createWalkingAnimation() {
+		return new WalkingAnimation<PIXI.Container>(
 			async (
-				frame,
+				pose,
 			) => {
-				const stride =
-					Math.cos(
-						(frame *
-							Math.PI *
-							4) /
-							cycleLength,
-					);
 				const character =
 					await this.#buildCharacter(
-						frame,
 						"normal",
-						stride,
+						pose,
 					);
-				// Both forward leg extremes coincide with maximum body compression.
-				const compression =
-					amplitude *
-					stride *
-					stride;
-				character.scale.set(
-					1 +
-						compression *
-							0.8,
-					1 -
-						compression,
-				);
+
 				const container =
 					new PIXI.Container();
 				container.addChild(
@@ -449,15 +423,12 @@ export class BulbaSprite extends GameSprite {
 				);
 				return container;
 			},
-			frameSpeed,
-			true,
 		);
 	}
 
 	async #buildCharacter(
-		_frame: number,
 		legState: LegState = "normal",
-		stride?: number,
+		pose?: WalkingPose,
 	) {
 		const bodySprite =
 			new BodySprite();
@@ -492,18 +463,48 @@ export class BulbaSprite extends GameSprite {
 		character.addChild(
 			weaponsContainer,
 		);
-		bodySprite.appendTo(
-			scaling,
+		const torso =
+			new PIXI.Container();
+		scaling.addChild(
+			torso,
 		);
+		bodySprite.appendTo(
+			torso,
+		);
+		faceSprite.appendTo(
+			torso,
+			bodySize,
+		);
+		if (
+			pose
+		) {
+			// Squash around the bottom of the body and shift weight over the planted leg.
+			torso.pivot.set(
+				bodySize.width /
+					2,
+				bodySize.height,
+			);
+			torso.position.set(
+				bodySize.width /
+					2 +
+					6 *
+						(pose.rightLift -
+							pose.leftLift),
+				bodySize.height,
+			);
+			torso.scale.set(
+				1 +
+					pose.compression *
+						0.8,
+				1 -
+					pose.compression,
+			);
+		}
 		legsSprite.appendTo(
 			scaling,
 			bodySize,
 			legState,
-			stride,
-		);
-		faceSprite.appendTo(
-			scaling,
-			bodySize,
+			pose,
 		);
 		scaling.filters =
 			[

@@ -20,7 +20,10 @@ export type Animations<
 		Sprite<PIXI.TextureSource>,
 > =
 	{
-		walking: AnimatedSprite<R>;
+		walking: Pick<
+			AnimatedSprite<R>,
+			"getSprite"
+		>;
 		hurt: AnimatedSprite<R>;
 		hurtALot?: AnimatedSprite<R>;
 		idle?: AnimatedSprite<R>;

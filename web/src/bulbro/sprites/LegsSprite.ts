@@ -5,6 +5,7 @@ import type {
 	Size,
 } from "@/geometry";
 
+import type { WalkingPose } from "./WalkingAnimation";
 export type LegState =
 	| "normal"
 	| "wide-l"
@@ -101,7 +102,7 @@ export class LegsSprite {
 		container: PIXI.Container,
 		bodySize: Size,
 		legState: LegState = "normal",
-		stride?: number,
+		pose?: WalkingPose,
 	) {
 		container.addChild(
 			this
@@ -120,63 +121,56 @@ export class LegsSprite {
 			0.05;
 
 		if (
-			stride !==
-			undefined
+			pose
 		) {
-			const backLayer =
-				new PIXI.Container();
-			backLayer.y =
-				this.#gfx.y;
-			container.addChildAt(
-				backLayer,
-				0,
-			);
 			const poseLeg =
 				(
 					leg: PIXI.Sprite,
 					baseX: number,
 					forward: number,
+					lift: number,
 				) => {
-					const retreat =
-						Math.max(
-							0,
-							-forward,
-						);
+					// Anchor at the sole so the supporting foot stays level throughout the squash.
+					leg.anchor.set(
+						0.5,
+						1,
+					);
 					leg.position.set(
 						baseX +
+							leg
+								.texture
+								.width /
+								2 +
 							forward *
-								15,
-						-retreat *
-							20,
+								21,
+						this
+							.#rightLegSize
+							.height -
+							lift *
+								19,
 					);
 					leg.scale.set(
-						1 +
-							forward *
-								0.15,
+						1 -
+							lift *
+								0.1,
 					);
-					if (
-						forward <
-						0
-					)
-						backLayer.addChild(
-							leg,
-						);
 				};
 			poseLeg(
 				this
 					.#leftLeg,
 				leftBaseX,
-				stride,
+				pose.stride,
+				pose.leftLift,
 			);
 			poseLeg(
 				this
 					.#rightLeg,
 				rightBaseX,
-				-stride,
+				-pose.stride,
+				pose.rightLift,
 			);
 			return;
 		}
-
 		switch (
 			legState
 		) {
