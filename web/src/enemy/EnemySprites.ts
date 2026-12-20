@@ -10,6 +10,10 @@ import {
 
 const CYCLE_LENGTH = 20;
 const MOVING_ANIMATION_DELAY = 100;
+/** Overlay toggles per windup at the start of the windup */
+const BLINK_START_RATE = 1.5;
+/** Quadratic growth of the blink phase, making toggles speed up */
+const BLINK_ACCELERATION = 6;
 
 type SwingConfig =
 	{
@@ -201,13 +205,10 @@ export class EnemySprites {
 			};
 		}
 
-		const startingRage =
-			enemy.isStartingRaging(
-				now,
-			);
+		// Only the windup shows the rage warning. Once the enemy actually
+		// attacks (charging or firing) it falls through to its normal look.
 		if (
-			startingRage ||
-			enemy.isRaging(
+			enemy.isStartingRaging(
 				now,
 			)
 		) {
@@ -240,12 +241,14 @@ export class EnemySprites {
 							RAGE_STARTING_DURATION,
 					),
 				);
+			// Blink rate grows from slow (~150ms per toggle) at the start of
+			// the windup to fast (~40ms per toggle) right before the attack.
 			const blinkPhase =
-				2 *
-				(2 *
+				BLINK_START_RATE *
 					progress +
+				BLINK_ACCELERATION *
 					progress *
-						progress);
+					progress;
 			return {
 				kind: "raging",
 				scaleX,
@@ -256,12 +259,11 @@ export class EnemySprites {
 					"rage",
 				hitFactor: 0,
 				showRageOverlay:
-					!startingRage ||
 					Math.floor(
 						blinkPhase,
 					) %
 						2 ===
-						0,
+					0,
 			};
 		}
 
